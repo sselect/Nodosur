@@ -7,6 +7,7 @@ from app.agent.sources.remote_boards import (
     RemoteOKSource,
     RemotiveSource,
 )
+from app.agent.sources.weworkremotely import WeWorkRemotelySource
 
 REGISTRY: dict[str, JobSource] = {
     s.name: s
@@ -17,6 +18,7 @@ REGISTRY: dict[str, JobSource] = {
         ArbeitnowSource(),
         HimalayasSource(),
         JobicySource(),
+        WeWorkRemotelySource(),
     )
 }
 

@@ -68,3 +68,13 @@ de idempotencia. Si cambian destinatario o remitente, los lotes pendientes se de
 redirigen automáticamente. La clave de idempotencia depende de la ventana del proveedor.
 Al activar el modo Excel por correo deja de enviarse el resumen de ofertas antiguo por SMTP,
 pero el correo del formulario de contacto no cambia.
+
+### Fuentes adicionales de trabajo remoto
+
+**We Work Remotely** se puede habilitar en el panel de administración, en la configuración de
+fuentes. La fuente se añade como opción, no altera las seis fuentes que ya estén seleccionadas.
+Usa su [RSS oficial](https://weworkremotely.com/remote-job-rss-feed) y conserva el enlace al aviso
+original. Incluye regiones de elegibilidad mundiales, de América Latina, del Caribe y de Europa,
+y etiquetas de los países objetivo cuando el portal las declara. No deduce elegibilidad por la
+sede de la empresa ni importa regiones no reconocidas. En el Excel, revisa la región indicada en
+**Ubicación** y las condiciones del aviso; «Europa» no equivale a poder postular desde Chile.

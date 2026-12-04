@@ -194,6 +194,11 @@ def jobicy() -> dict:
     }
 
 
+def weworkremotely() -> bytes:
+    return b"""<rss><channel><item><title>Global IT: DevOps</title><region>Worldwide</region>
+    <link>https://weworkremotely.com/remote-jobs/global-it-devops</link></item></channel></rss>"""
+
+
 ROUTES = {
     "www.getonbrd.com": getonboard,
     "remotive.com": remotive,
@@ -201,4 +206,5 @@ ROUTES = {
     "www.arbeitnow.com": arbeitnow,
     "himalayas.app": himalayas,
     "jobicy.com": jobicy,
+    "weworkremotely.com": weworkremotely,
 }

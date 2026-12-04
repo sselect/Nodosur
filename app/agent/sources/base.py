@@ -1,6 +1,6 @@
 """Contrato común de las fuentes de empleo.
 
-Solo se usan APIs públicas y oficiales de cada portal (sin scraping de HTML),
+Solo se usan APIs y feeds oficiales de los portales (sin scraping de HTML),
 respetando sus límites de frecuencia y su exigencia de atribución (enlace al aviso original).
 """
 
