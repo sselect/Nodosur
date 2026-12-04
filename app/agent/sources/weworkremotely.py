@@ -13,7 +13,7 @@ from app.models import utcnow
 
 FEED = "https://weworkremotely.com/remote-jobs.rss"
 MAX_FEED_BYTES = 2 * 1024 * 1024
-REGIONS = {
+CHILE_ELIGIBLE_REGIONS = {
     "anywhere",
     "anywhere in the world",
     "worldwide",
@@ -22,27 +22,7 @@ REGIONS = {
     "latin america and the caribbean",
     "latam",
     "south america",
-    "central america",
-    "caribbean",
-    "europe",
-    "european union",
-    "eu",
     "chile",
-    "spain",
-    "espana",
-    "puerto rico",
-    "costa rica",
-    "panama",
-    "mexico",
-    "colombia",
-    "peru",
-    "argentina",
-    "uruguay",
-    "ecuador",
-    "guatemala",
-    "brazil",
-    "brasil",
-    "dominican republic",
 }
 
 
@@ -94,7 +74,7 @@ class WeWorkRemotelySource(JobSource):
             region = (item.findtext("region") or "").strip()
             eligibility = normalize(region).removesuffix(" only").strip()
             link = (item.findtext("link") or "").strip()
-            if not raw_title or eligibility not in REGIONS or not _original_link(link):
+            if not raw_title or eligibility not in CHILE_ELIGIBLE_REGIONS or not _original_link(link):
                 continue
             expires = _date(item.findtext("expires_at") or "")
             if expires and expires < utcnow():

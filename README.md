@@ -74,7 +74,8 @@ pero el correo del formulario de contacto no cambia.
 **We Work Remotely** se puede habilitar en el panel de administración, en la configuración de
 fuentes. La fuente se añade como opción, no altera las seis fuentes que ya estén seleccionadas.
 Usa su [RSS oficial](https://weworkremotely.com/remote-job-rss-feed) y conserva el enlace al aviso
-original. Incluye regiones de elegibilidad mundiales, de América Latina, del Caribe y de Europa,
-y etiquetas de los países objetivo cuando el portal las declara. No deduce elegibilidad por la
-sede de la empresa ni importa regiones no reconocidas. En el Excel, revisa la región indicada en
-**Ubicación** y las condiciones del aviso; «Europa» no equivale a poder postular desde Chile.
+original. Solo importa vacantes remotas con elegibilidad declarada para Chile, toda América Latina,
+Sudamérica o todo el mundo. Omite anuncios restringidos a países o regiones que no incluyen
+Chile, incluso si son remotos; las condiciones definitivas se comprueban en el aviso original.
+La ubicación del empleador no se confunde con la región desde la que se puede postular.
+Las modalidades y los filtros de las fuentes existentes quedan intactos.

@@ -30,6 +30,8 @@ def test_only_explicitly_eligible_remote_offers_and_original_links():
         _item("Panamá", "pa"),
         _item("Latin America", "latam"),
         _item("Chile", "cl"),
+        _item("South America Only", "south"),
+        _item("Spain Only", "sp"),
         _item("USA Only", "us"),
         _item("Europe except Spain", "unknown"),
         _item("", "missing"),
@@ -37,21 +39,18 @@ def test_only_explicitly_eligible_remote_offers_and_original_links():
         _item("Worldwide", "expired", expires="Sat, 01 Jan 2000 00:00:00 +0000"),
     )
     jobs = WeWorkRemotelySource.parse(payload)
-    assert len(jobs) == 7
+    assert len(jobs) == 4
     assert {job.location for job in jobs} == {
         "Anywhere in the World",
-        "Europe Only",
-        "Puerto Rico Only",
-        "Costa Rica",
-        "Panamá",
         "Latin America",
         "Chile",
+        "South America Only",
     }
     assert all(job.remote and job.url.startswith("https://weworkremotely.com/remote-jobs/") for job in jobs)
     assert jobs[0].title == "SRE" and jobs[0].company == "Empresa"
     assert jobs[0].description == "Oracle OCI"
     assert jobs[0].published_at.isoformat() == "2026-12-04T19:20:04"
-    assert len({job.external_id for job in jobs}) == 7
+    assert len({job.external_id for job in jobs}) == 4
 
 
 def test_dtd_and_malformed_rss_are_rejected():
