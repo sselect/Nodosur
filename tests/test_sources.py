@@ -53,7 +53,8 @@ def test_parsers_remotos(source, payload, title):
 
 def test_parsers_toleran_payload_vacio():
     for source in REGISTRY.values():
-        assert source.parse({} if source.name != "remoteok" else []) == []
+        payload = {"remoteok": [], "weworkremotely": b"<rss><channel/></rss>"}.get(source.name, {})
+        assert source.parse(payload) == []
 
 
 def test_fetch_con_transporte_simulado():

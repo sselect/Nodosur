@@ -87,7 +87,10 @@ def make_transport(fail: set[str] | None = None, calls: list | None = None) -> h
         builder = payloads.ROUTES.get(host)
         if builder is None:
             return httpx.Response(404)
-        return httpx.Response(200, json=builder())
+        payload = builder()
+        if isinstance(payload, bytes):
+            return httpx.Response(200, content=payload)
+        return httpx.Response(200, json=payload)
 
     return httpx.MockTransport(handler)
 
