@@ -43,3 +43,28 @@ docker compose up --build            # app + Postgres, con el planificador inter
 Trabajan juntos Claude (arquitectura, DevOps, QA) y Codex (desarrollo), con reglas compartidas en
 [`AGENTS.md`](AGENTS.md) y el flujo en [`docs/equipo-ia.md`](docs/equipo-ia.md). Specs de los agentes IA
 que vendemos: [`docs/agentes/`](docs/agentes/). Diseño: [`DESIGN.md`](DESIGN.md).
+
+
+## Informe Excel de ofertas
+
+En el panel de administración, **Ofertas → Descargar Excel** exporta hasta 5.000 ofertas guardadas
+(las más recientes). La hoja **Dashboard** muestra totales, fuentes y ofertas remotas; **Ofertas**
+incluye filtros y el enlace original de cada aviso. La descarga no requiere configurar correo.
+
+Para recibir el mismo formato por correo sin usar el puerto SMTP bloqueado en Render Free:
+
+1. Configura en Resend un remitente de un dominio verificado y crea una API key con permiso de envío.
+2. En **Render → nodosur → Environment**, configura `RESEND_FROM` con el remitente, `RESEND_API_KEY`
+   con la clave y `JOBS_REPORT_TO` con la casilla autorizada. No pegues la clave en GitHub, el chat ni
+   capturas. Deja `JOBS_REPORT_TO` vacío hasta que el destinatario apruebe la activación.
+3. Guarda y despliega. Comprueba la recepción del primer adjunto en la bandeja, no solo la respuesta
+   de GitHub. `notified` cuenta las ofertas del lote aceptado por el proveedor, no confirma la
+   entrega final del correo.
+
+El primer lote incorpora las ofertas históricas que siguen guardadas. Se envía un lote de hasta
+1.000 ofertas por ejecución, ordenado desde la más antigua pendiente; no se envían lotes vacíos.
+Si el proveedor falla, el lote queda en la base para reintento con el mismo adjunto y la misma clave
+de idempotencia. Si cambian destinatario o remitente, los lotes pendientes se detienen y no se
+redirigen automáticamente. La clave de idempotencia depende de la ventana del proveedor.
+Al activar el modo Excel por correo deja de enviarse el resumen de ofertas antiguo por SMTP,
+pero el correo del formulario de contacto no cambia.

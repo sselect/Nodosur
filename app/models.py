@@ -7,7 +7,9 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     Float,
+    ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -198,3 +200,25 @@ class Lead(Base):
             "message": self.message,
             "status": self.status,
         }
+
+
+class JobReportBatch(Base):
+    """Cola durable del Excel por correo. El adjunto se limpia tras la aceptación."""
+
+    __tablename__ = "job_report_batches"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    recipient: Mapped[str] = mapped_column(String(254))
+    sender: Mapped[str] = mapped_column(String(254))
+    attachment: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+
+
+class JobReportItem(Base):
+    """Una oferta solo puede pertenecer a un lote de correo."""
+
+    __tablename__ = "job_report_items"
+
+    job_id: Mapped[int] = mapped_column(Integer, ForeignKey("jobs.id"), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(String(32), ForeignKey("job_report_batches.id"), index=True)

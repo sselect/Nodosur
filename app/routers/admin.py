@@ -7,12 +7,13 @@ from collections import Counter
 from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.agent.report import XLSX_FILENAME, XLSX_TYPE, build_jobs_xlsx
 from app.agent.runner import get_config, is_due, last_finished_run, run_agent
 from app.agent.sources import REGISTRY
 from app.config import get_settings
@@ -209,6 +210,16 @@ def update_job(job_id: int, payload: JobPatch, db: Session = Depends(get_db)):
     db.commit()
     bus.publish("job_updated", {"id": job.id, "status": job.status})
     return job.to_dict()
+
+
+@api.get("/jobs.xlsx")
+def export_jobs_xlsx(db: Session = Depends(get_db)):
+    jobs = list(db.scalars(select(Job).order_by(Job.collected_at.desc(), Job.id.desc()).limit(5000)))
+    return Response(
+        build_jobs_xlsx(jobs),
+        media_type=XLSX_TYPE,
+        headers={"Content-Disposition": f"attachment; filename={XLSX_FILENAME}", "Cache-Control": "private, no-store"},
+    )
 
 
 @api.get("/jobs.csv")

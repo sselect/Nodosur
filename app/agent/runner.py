@@ -8,6 +8,7 @@ import httpx
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.agent.digest_delivery import deliver_jobs_report
 from app.agent.notifier import render_jobs_digest, send_email
 from app.agent.scoring import is_excluded, score_job
 from app.agent.sources import REGISTRY, JobPosting, JobSource
@@ -174,7 +175,9 @@ async def run_agent(
 
         notified = 0
         to_notify = [j for j in new_jobs if j.score >= cfg.notify_min_score]
-        if to_notify:
+        if settings.jobs_report_to.strip():
+            notified = await deliver_jobs_report(db, settings)
+        elif to_notify:
             recipient = cfg.notify_email or settings.notify_to
             top = sorted(to_notify, key=lambda j: j.score, reverse=True)[:25]
             subject, html_body, text_body = render_jobs_digest([j.to_dict() for j in top], settings.site_url)
