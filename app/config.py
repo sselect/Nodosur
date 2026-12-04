@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     notify_to: str = ""  # destino por defecto de alertas de empleo
     contact_to: str = ""  # destino de leads de la landing
 
+    # Informe Excel por HTTPS, independiente del correo SMTP.
+    jobs_report_to: str = ""
+    resend_from: str = ""
+    resend_api_key: str = ""
+
     enable_scheduler: bool = False  # True solo si el servicio está siempre encendido
     http_timeout: float = 20.0
 
