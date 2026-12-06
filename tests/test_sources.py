@@ -62,11 +62,12 @@ def test_fetch_con_transporte_simulado():
         async with httpx.AsyncClient(transport=make_transport()) as client:
             results = {}
             for name, source in REGISTRY.items():
-                results[name] = await source.fetch(client, ["devops", "soporte"])
+                if name != "official_email":  # Gmail tiene sus propios mocks de OAuth y MIME.
+                    results[name] = await source.fetch(client, ["devops", "soporte"])
             return results
 
     results = asyncio.run(go())
-    assert all(results[name] for name in REGISTRY), results
+    assert all(results[name] for name in REGISTRY if name != "official_email"), results
     # Get on Board consulta una vez por palabra clave y deduplica por id
     assert len({j.external_id for j in results["getonboard"]}) == len(results["getonboard"])
 
