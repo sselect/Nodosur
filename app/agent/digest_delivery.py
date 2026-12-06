@@ -2,14 +2,16 @@
 
 import base64
 import logging
+from itertools import islice
 from uuid import uuid4
 
 import httpx
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agent.report import XLSX_FILENAME, build_jobs_xlsx
+from app.agent.report_eligibility import eligible_from_chile
 from app.config import Settings
 from app.models import Job, JobReportBatch, JobReportItem, utcnow
 
@@ -25,18 +27,32 @@ BODY = (
 
 
 def _get_or_queue(db: Session, recipient: str, sender: str) -> JobReportBatch | None:
-    pending = db.scalars(
-        select(JobReportBatch).where(JobReportBatch.accepted_at.is_(None)).order_by(JobReportBatch.created_at).limit(1)
-    ).first()
-    if pending is not None:
+    pending_batches = list(
+        db.scalars(
+            select(JobReportBatch).where(JobReportBatch.accepted_at.is_(None)).order_by(JobReportBatch.created_at)
+        )
+    )
+    for pending in pending_batches:
         # No se reenvía un lote anterior a una dirección distinta de la que se guardó.
         if pending.recipient != recipient or pending.sender != sender:
             log.warning("Informe en espera: cambió la configuración del destinatario o remitente.")
             return None
-        return pending
+        pending_jobs = list(db.scalars(select(Job).join(JobReportItem).where(JobReportItem.batch_id == pending.id)))
+        if pending_jobs and all(eligible_from_chile(job) for job in pending_jobs):
+            return pending
+        # Sustituye un adjunto pendiente de la política anterior sin eliminar ofertas.
+        # El lote filtrado recibe su propio identificador de idempotencia.
+        db.execute(delete(JobReportItem).where(JobReportItem.batch_id == pending.id))
+        db.delete(pending)
+        db.flush()
+        log.info("Lote pendiente descartado para aplicar el filtro geográfico al Excel.")
+    if pending_batches:
+        db.commit()
 
     sent_or_pending = select(JobReportItem.job_id).where(JobReportItem.job_id == Job.id).exists()
-    jobs = list(db.scalars(select(Job).where(~sent_or_pending).order_by(Job.id).limit(BATCH_SIZE)))
+    stmt = select(Job).where(~sent_or_pending).order_by(Job.id).execution_options(yield_per=250)
+    with db.scalars(stmt) as candidates:
+        jobs = list(islice((job for job in candidates if eligible_from_chile(job)), BATCH_SIZE))
     if not jobs:
         return None
     batch = JobReportBatch(id=uuid4().hex, recipient=recipient, sender=sender, attachment=build_jobs_xlsx(jobs))
