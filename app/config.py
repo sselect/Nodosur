@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEFAULTS = {"", "admin", "changeme", "dev-secret-change-me", "dev-agent-token"}
@@ -35,6 +36,10 @@ class Settings(BaseSettings):
     jobs_report_to: str = ""
     resend_from: str = ""
     resend_api_key: str = ""
+
+    # Fuentes Jooble opcionales, con una clave por país.
+    jooble_es_api_key: SecretStr = SecretStr("")
+    jooble_cr_api_key: SecretStr = SecretStr("")
 
     enable_scheduler: bool = False  # True solo si el servicio está siempre encendido
     http_timeout: float = 20.0

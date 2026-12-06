@@ -199,6 +199,19 @@ def weworkremotely() -> bytes:
     <link>https://weworkremotely.com/remote-jobs/global-it-devops</link></item></channel></rss>"""
 
 
+def jooble(market: str) -> dict:
+    return {
+        "jobs": [
+            {
+                "id": 4321,
+                "title": "DevOps Oracle",
+                "location": "Remoto - LATAM",
+                "link": f"https://{market}.jooble.org/jdp/4321",
+            }
+        ]
+    }
+
+
 ROUTES = {
     "www.getonbrd.com": getonboard,
     "remotive.com": remotive,
@@ -207,4 +220,6 @@ ROUTES = {
     "himalayas.app": himalayas,
     "jobicy.com": jobicy,
     "weworkremotely.com": weworkremotely,
+    "es.jooble.org": lambda: jooble("es"),
+    "cr.jooble.org": lambda: jooble("cr"),
 }

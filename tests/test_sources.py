@@ -12,6 +12,7 @@ from app.agent.sources.remote_boards import (
     RemoteOKSource,
     RemotiveSource,
 )
+from app.config import get_settings
 from tests import payloads
 from tests.conftest import make_transport
 
@@ -52,12 +53,22 @@ def test_parsers_remotos(source, payload, title):
 
 
 def test_parsers_toleran_payload_vacio():
+    empty = {
+        "remoteok": [],
+        "weworkremotely": b"<rss><channel/></rss>",
+        "jooble_es": {"jobs": []},
+        "jooble_cr": {"jobs": []},
+    }
     for source in REGISTRY.values():
-        payload = {"remoteok": [], "weworkremotely": b"<rss><channel/></rss>"}.get(source.name, {})
+        payload = empty.get(source.name, {})
         assert source.parse(payload) == []
 
 
-def test_fetch_con_transporte_simulado():
+def test_fetch_con_transporte_simulado(monkeypatch):
+    monkeypatch.setenv("JOOBLE_ES_API_KEY", "test-key-one")
+    monkeypatch.setenv("JOOBLE_CR_API_KEY", "test-key-two")
+    get_settings.cache_clear()
+
     async def go():
         async with httpx.AsyncClient(transport=make_transport()) as client:
             results = {}
@@ -65,7 +76,10 @@ def test_fetch_con_transporte_simulado():
                 results[name] = await source.fetch(client, ["devops", "soporte"])
             return results
 
-    results = asyncio.run(go())
+    try:
+        results = asyncio.run(go())
+    finally:
+        get_settings.cache_clear()
     assert all(results[name] for name in REGISTRY), results
     # Get on Board consulta una vez por palabra clave y deduplica por id
     assert len({j.external_id for j in results["getonboard"]}) == len(results["getonboard"])
