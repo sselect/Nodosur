@@ -12,7 +12,6 @@ from app.agent.sources.base import JobPosting, normalize
 SENDERS = {
     "jobalerts-noreply@linkedin.com": "linkedin_alerts",
     "donotreply@match.indeed.com": "indeed_alerts",
-    "jobs@indeed.com": "indeed_alerts",
     "trabajos_cl@computrabajo.com": "computrabajo_alerts",
 }
 CT_HOSTS = frozenset({"cl.computrabajo.com", "cr.computrabajo.com", "pa.computrabajo.com"})
