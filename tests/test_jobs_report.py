@@ -14,7 +14,9 @@ from app.models import Job, JobReportBatch
 
 
 def _offer(idx=1, title="Ingeniero OCI", url="https://example.org/empleos/oci"):
-    return Job(source="Portal", external_id=str(idx), fingerprint=f"job-{idx}", title=title, url=url, score=82)
+    return Job(
+        source="Portal", external_id=str(idx), fingerprint=f"job-{idx}", title=title, url=url, score=82, country="Chile"
+    )
 
 
 def test_xlsx_contains_dashboard_table_and_only_safe_links(db):
@@ -121,3 +123,82 @@ def test_first_report_recovers_saved_offers_even_without_new_ingestion(db, mock_
     result = asyncio.run(runner.run_agent(db, force=True, client=mock_client()))
     assert result.new_jobs == 0
     assert result.notified == 1
+
+
+def test_excel_only_sends_chile_any_modality_or_foreign_remote_open_to_chile(db, monkeypatch):
+    from app.agent.report_eligibility import eligible_from_chile
+
+    samples = [
+        ("Chile presencial", "Chile", "Santiago", "Presencial", False, True),
+        ("Chile híbrida", "", "Valparaíso, Chile", "Híbrido", False, True),
+        ("Chile remota", "CL", "Remoto", "Remoto", True, True),
+        ("Puerto Rico LATAM", "Puerto Rico", "LATAM Only", "Remoto", True, True),
+        ("España mundial", "España", "Worldwide", "Fully remote", True, True),
+        ("España presencial", "España", "Madrid", "Presencial", False, False),
+        ("Panamá híbrida", "Panamá", "LATAM", "Híbrido", True, False),
+        ("España remota solo Europa", "España", "Europe Only", "Remoto", True, False),
+        ("Solo Canadá", "Canadá", "Canada Only", "Remoto", True, False),
+        ("Remoto sin elegibilidad", "", "Remote", "Remoto", True, False),
+        ("LATAM excluye Chile", "", "LATAM, excepto Chile", "Remoto", True, False),
+        ("Remoto temporal", "", "Worldwide", "Remoto temporal", True, False),
+    ]
+    expected = set()
+    for idx, (name, country, loc, modality, remote, wanted) in enumerate(samples, 1):
+        job = _offer(idx, name)
+        job.country, job.location, job.modality, job.remote = country, loc, modality, remote
+        assert eligible_from_chile(job) == wanted
+        db.add(job)
+        if wanted:
+            expected.add(name)
+    db.commit()
+
+    async def inspect(batch, key):
+        workbook = load_workbook(BytesIO(batch.attachment))
+        assert workbook.sheetnames == ["Dashboard", "Ofertas"]
+        rows = list(workbook["Ofertas"].iter_rows(min_row=4))
+        assert {row[1].value for row in rows} == expected
+        assert all(row[13].hyperlink.target.startswith("https://") for row in rows)
+        return True
+
+    settings = get_settings().model_copy(
+        update={"jobs_report_to": "owner@example.org", "resend_from": "reports@example.org", "resend_api_key": "fake"}
+    )
+    monkeypatch.setattr(digest_delivery, "_post_report", inspect)
+    assert asyncio.run(digest_delivery.deliver_jobs_report(db, settings)) == len(expected)
+    assert len(list(db.scalars(select(Job)))) == len(samples)
+    assert asyncio.run(digest_delivery.deliver_jobs_report(db, settings)) == 0
+
+
+def test_old_pending_unfiltered_workbook_is_replaced_without_deleting_jobs(db, monkeypatch):
+    offers = [_offer(1, "En Chile"), _offer(2, "Presencial en Madrid")]
+    offers[1].country = "España"
+    db.add_all(offers)
+    db.commit()
+
+    from app.models import JobReportItem
+
+    batch = JobReportBatch(
+        id="before",
+        recipient="owner@example.org",
+        sender="reports@example.org",
+        attachment=build_jobs_xlsx(offers),
+    )
+    db.add(batch)
+    db.flush()
+    db.add_all(JobReportItem(job_id=job.id, batch_id=batch.id) for job in offers)
+    db.commit()
+
+    async def inspect(new_batch, key):
+        assert new_batch.id != "before"
+        workbook = load_workbook(BytesIO(new_batch.attachment))
+        assert workbook["Ofertas"].max_row == 4
+        assert workbook["Ofertas"]["B4"].value == "En Chile"
+        return True
+
+    settings = get_settings().model_copy(
+        update={"jobs_report_to": "owner@example.org", "resend_from": "reports@example.org", "resend_api_key": "fake"}
+    )
+    monkeypatch.setattr(digest_delivery, "_post_report", inspect)
+    assert asyncio.run(digest_delivery.deliver_jobs_report(db, settings)) == 1
+    assert db.get(Job, offers[1].id) is not None
+    assert not offers[1].notified

@@ -79,3 +79,9 @@ Sudamérica o todo el mundo. Omite anuncios restringidos a países o regiones qu
 Chile, incluso si son remotos; las condiciones definitivas se comprueban en el aviso original.
 La ubicación del empleador no se confunde con la región desde la que se puede postular.
 Las modalidades y los filtros de las fuentes existentes quedan intactos.
+
+El filtro del correo Excel es independiente de las búsquedas y de la descarga del panel:
+se incluyen avisos de Chile de cualquier modalidad y vacantes extranjeras solo si son remotas
+y la elegibilidad declarada incluye Chile (directamente, por región o mundial). Si no hay datos
+suficientes para confirmarlo, el aviso no se envía por correo y sigue en el panel. Los datos
+guardados y la estructura del Excel no se modifican.
