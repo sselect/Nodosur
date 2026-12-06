@@ -1,5 +1,6 @@
 from app.agent.sources.base import JobPosting, JobSource
 from app.agent.sources.getonboard import GetOnBoardSource
+from app.agent.sources.official_email import OfficialEmailSource
 from app.agent.sources.remote_boards import (
     ArbeitnowSource,
     HimalayasSource,
@@ -19,6 +20,7 @@ REGISTRY: dict[str, JobSource] = {
         HimalayasSource(),
         JobicySource(),
         WeWorkRemotelySource(),
+        OfficialEmailSource(),
     )
 }
 

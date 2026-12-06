@@ -85,3 +85,27 @@ se incluyen avisos de Chile de cualquier modalidad y vacantes extranjeras solo s
 y la elegibilidad declarada incluye Chile (directamente, por región o mundial). Si no hay datos
 suficientes para confirmarlo, el aviso no se envía por correo y sigue en el panel. Los datos
 guardados y la estructura del Excel no se modifican.
+
+### Alertas oficiales por correo (opcional)
+
+`official_email` no está en las fuentes activas por defecto. Consume solo notificaciones
+de empleo de LinkedIn, Computrabajo Chile e Indeed que lleguen a una **casilla Gmail
+dedicada** a esas alertas. No conectes tu casilla personal; OAuth de Gmail es de solo lectura,
+pero su alcance incluye la casilla completa. Configura las alertas en cada portal (con
+envío por correo a la cuenta dedicada), habilita la API de Gmail en un proyecto de Google
+Cloud, y autoriza esa cuenta con el alcance `https://www.googleapis.com/auth/gmail.readonly`
+y acceso offline. En Render → Environment configura:
+
+- `JOB_ALERTS_GMAIL_EMAIL`: dirección de la casilla dedicada.
+- `JOB_ALERTS_GMAIL_CLIENT_ID`: ID de cliente OAuth de Google.
+- `JOB_ALERTS_GMAIL_CLIENT_SECRET`: secreto de cliente OAuth.
+- `JOB_ALERTS_GMAIL_REFRESH_TOKEN`: token de actualización de esa cuenta.
+
+Guarda las credenciales solo en Render. No uses contraseñas ni reenvíos desde el
+correo personal. Ejecuta `python -m scripts.check_job_alerts` en un entorno de
+pruebas que tenga esas variables. Solo muestra conteos, sin generar correos ni
+guardar avisos. Activa **Alertas oficiales (correo)** en el panel una vez
+validada una prueba real con esa casilla. La fuente verifica el remitente y el
+resultado DMARC de Gmail, no visita enlaces del correo y omite ofertas sin enlace
+directo seguro o sin ubicación/modalidad suficiente. Algunas alertas de Indeed
+solo traen un enlace opaco de seguimiento: estas no entran al informe.

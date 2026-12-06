@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     resend_from: str = ""
     resend_api_key: str = ""
 
+    # Solo cuenta dedicada a alertas, nunca la casilla personal.
+    job_alerts_gmail_email: str = ""
+    job_alerts_gmail_client_id: str = ""
+    job_alerts_gmail_client_secret: str = ""
+    job_alerts_gmail_refresh_token: str = ""
+
     enable_scheduler: bool = False  # True solo si el servicio está siempre encendido
     http_timeout: float = 20.0
 
