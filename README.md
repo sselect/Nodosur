@@ -85,3 +85,14 @@ se incluyen avisos de Chile de cualquier modalidad y vacantes extranjeras solo s
 y la elegibilidad declarada incluye Chile (directamente, por región o mundial). Si no hay datos
 suficientes para confirmarlo, el aviso no se envía por correo y sigue en el panel. Los datos
 guardados y la estructura del Excel no se modifican.
+
+**Jooble España y Costa Rica** son fuentes opcionales e independientes. No están seleccionadas
+por defecto. Solicita una clave en cada portal que vayas a probar:
+[España](https://es.jooble.org/api/about) y [Costa Rica](https://cr.jooble.org/api/about). Guarda cada
+clave únicamente en el entorno del servidor (`JOOBLE_ES_API_KEY` o `JOOBLE_CR_API_KEY`).
+Prueba primero en un entorno de validación y habilita la fuente correspondiente en **Agente →
+Fuentes** solo tras verificar que devuelve resultados útiles. El agente consulta una página con las
+palabras clave existentes cada seis horas como máximo. Conserva el enlace al aviso de Jooble y
+omite los resultados cuya ubicación no confirma que se puede trabajar desde Chile o cuya modalidad
+remota no se declara explícitamente. Una respuesta correcta de Jooble puede no incluir avisos
+elegibles, porque su API no garantiza que esos datos estén disponibles para cada oferta.
