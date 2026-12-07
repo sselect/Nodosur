@@ -85,3 +85,6 @@ se incluyen avisos de Chile de cualquier modalidad y vacantes extranjeras solo s
 y la elegibilidad declarada incluye Chile (directamente, por región o mundial). Si no hay datos
 suficientes para confirmarlo, el aviso no se envía por correo y sigue en el panel. Los datos
 guardados y la estructura del Excel no se modifican.
+Si la descripción explicita dónde pueden vivir los candidatos, esa condición prevalece
+sobre una etiqueta amplia del portal. Remote OK requiere ese respaldo para vacantes
+extranjeras; sin él, el aviso queda disponible en el panel, pero no se envía por correo.
