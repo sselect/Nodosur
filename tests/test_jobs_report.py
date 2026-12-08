@@ -202,3 +202,43 @@ def test_old_pending_unfiltered_workbook_is_replaced_without_deleting_jobs(db, m
     assert asyncio.run(digest_delivery.deliver_jobs_report(db, settings)) == 1
     assert db.get(Job, offers[1].id) is not None
     assert not offers[1].notified
+
+
+def test_country_restriction_overrides_aggregator_tag_in_sent_workbook(db, monkeypatch):
+    cases = [
+        ("Country Manager, Brazil", "remoteok", "Latin America", "We are growing our LATAM business.", False),
+        ("Remote LATAM but Brazil only", "remoteok", "Latin America", "Hiring location: Brazil.", False),
+        ("Chile portal tag conflicts", "remoteok", "Chile", "Location: Brazil.", False),
+        ("Global tag with a residency limit", "jobicy", "Worldwide", "Candidates must be based in Mexico.", False),
+        ("Remote LATAM confirmed", "remoteok", "Latin America", "Open to candidates based in LATAM.", True),
+        ("Brazil territory hired in Chile", "remoteok", "Latin America", "Hiring location: Chile.", True),
+        ("Global confirmed without country in title", "remoteok", "Worldwide", "Hiring location: Worldwide.", True),
+        (
+            "Two conflicting criteria",
+            "remoteok",
+            "Worldwide",
+            "Hiring location: Worldwide. Candidates must be based in Brazil.",
+            False,
+        ),
+    ]
+    already = set()
+    for idx, (title, source, location, description, expected) in enumerate(cases, 1):
+        job = _offer(idx, title)
+        job.source, job.country, job.location, job.description = source, "", location, description
+        job.remote, job.modality = True, "Remoto"
+        db.add(job)
+        if expected:
+            already.add(title)
+    db.commit()
+
+    async def inspect(batch, key):
+        workbook = load_workbook(BytesIO(batch.attachment))
+        assert {row[1].value for row in workbook["Ofertas"].iter_rows(min_row=4)} == already
+        return True
+
+    settings = get_settings().model_copy(
+        update={"jobs_report_to": "owner@example.org", "resend_from": "reports@example.org", "resend_api_key": "fake"}
+    )
+    monkeypatch.setattr(digest_delivery, "_post_report", inspect)
+    assert asyncio.run(digest_delivery.deliver_jobs_report(db, settings)) == len(already)
+    assert len(list(db.scalars(select(Job)))) == len(cases)
