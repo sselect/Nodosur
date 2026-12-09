@@ -1,4 +1,4 @@
-/* Panel NodoSur Jobs: dashboard en vivo (SSE), ofertas, configuración del agente y leads. */
+/* Radar NodoSur: dashboard en vivo (SSE), ofertas, configuración del agente y leads. */
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -187,13 +187,23 @@
 
   /* ---------- Configuración del agente ---------- */
   const cfgForm = $("#config-form");
+  const cloudProfile = $("#cfg-cloud-profile");
+  cloudProfile.addEventListener("click", () => {
+    cfgForm.keywords.value = cloudProfile.dataset.keywords;
+    const status = $(".form-status", cfgForm);
+    status.className = "form-status";
+    status.textContent = "Perfil cargado. Revisa las palabras y guarda para activarlo.";
+    cfgForm.keywords.focus();
+  });
   const list = (v) => v.split(",").map((x) => x.trim()).filter(Boolean);
   async function loadConfig() {
+    cloudProfile.disabled = true;
     const c = await api("/admin/api/config");
     cfgForm.active.checked = c.active;
     cfgForm.keywords.value = c.keywords.join(", ");
     cfgForm.exclude_keywords.value = c.exclude_keywords.join(", ");
     cfgForm.locations.value = c.locations.join(", ");
+    cloudProfile.disabled = false;
     $$("input[name=sources]", cfgForm).forEach((cb) => { cb.checked = c.sources.includes(cb.value); });
     ["interval_minutes", "min_score", "notify_min_score", "max_age_days", "notify_email"].forEach((k) => { cfgForm[k].value = c[k]; });
   }
