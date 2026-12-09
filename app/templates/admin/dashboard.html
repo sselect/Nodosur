@@ -5,18 +5,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Dashboard · NodoSur Jobs</title>
+  <title>Radar NodoSur · Ofertas de empleo</title>
   <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/static/vendor/fonts/montserrat-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/admin.css">
+  <link rel="stylesheet" href="/static/css/geography.css">
   <script src="/static/vendor/chart.umd.min.js" defer></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/admin">{{ logo() }}<span>nodo<b>sur</b> <small class="mono">jobs</small></span></a>
+  <a class="brand" href="/admin">{{ logo() }}<span>Radar <b>NodoSur</b></span></a>
   <nav class="tabs" role="tablist" aria-label="Secciones del panel">
     <button role="tab" aria-selected="true" aria-controls="tab-dashboard" id="t-dashboard" data-tab="dashboard">Dashboard</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-geography" id="t-geography" data-tab="geography" tabindex="-1">Geografía</button>
     <button role="tab" aria-selected="false" aria-controls="tab-jobs" id="t-jobs" data-tab="jobs" tabindex="-1">Ofertas</button>
     <button role="tab" aria-selected="false" aria-controls="tab-agent" id="t-agent" data-tab="agent" tabindex="-1">Agente</button>
     <button role="tab" aria-selected="false" aria-controls="tab-leads" id="t-leads" data-tab="leads" tabindex="-1">Leads <span class="badge" id="lead-badge" hidden>0</span></button>
@@ -67,6 +69,38 @@
     </div>
   </section>
 
+  <!-- GEOGRAFÍA -->
+  <section id="tab-geography" role="tabpanel" aria-labelledby="t-geography" hidden>
+    <form class="filters" id="geo-filters">
+      <label for="geo-days">Periodo de detección</label>
+      <select name="days" id="geo-days">
+        <option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option>
+      </select>
+      <label for="geo-remote">Modalidad</label>
+      <select name="remote" id="geo-remote">
+        <option value="">Todas</option><option value="1">Remotas</option><option value="0">Presenciales o híbridas</option>
+      </select>
+      <button class="btn btn-primary btn-sm" type="submit">Actualizar</button>
+    </form>
+    <div class="grid-2">
+      <article class="panel">
+        <h2>Ofertas por ubicación declarada</h2>
+        <p class="hint">Sin coordenadas inferidas. Una región o un país no confirma que se pueda postular desde Chile.</p>
+        <p class="hint" id="geo-status" role="status">Preparando datos…</p>
+        <ol class="geo-groups" id="geo-groups"></ol>
+      </article>
+      <article class="panel">
+        <h2 id="geo-detail-title">Avisos por ubicación</h2>
+        <ol class="geo-results" id="geo-results"></ol>
+        <p class="hint" id="geo-page" role="status"></p>
+        <div class="pager">
+          <button class="btn btn-ghost btn-sm" id="geo-prev" type="button" disabled>Anterior</button>
+          <button class="btn btn-ghost btn-sm" id="geo-next" type="button" disabled>Siguiente</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <!-- OFERTAS -->
   <section id="tab-jobs" role="tabpanel" aria-labelledby="t-jobs" hidden>
     <form class="filters" id="filters">
@@ -102,6 +136,10 @@
         <label class="switch"><input type="checkbox" name="active"> <span>Agente activo</span></label>
         <label for="cfg-keywords">Palabras clave <span class="hint">(separadas por coma)</span></label>
         <textarea id="cfg-keywords" name="keywords" rows="3"></textarea>
+        <button id="cfg-cloud-profile" class="btn btn-ghost btn-sm" type="button" disabled
+                aria-describedby="cfg-cloud-help"
+                data-keywords="oracle cloud, cloud engineer, cloud architect, cloud support, cloud devops, devops cloud, soporte oracle, oracle support, oracle cloud engineer, oracle cloud architect, oracle cloud infrastructure, oracle integration cloud, ingeniero cloud, ingeniero de nube, arquitecto cloud, arquitecto de nube, soporte cloud, soporte en la nube, cloud infrastructure engineer, cloud operations engineer, devops engineer, ingeniero devops, cloud site reliability engineer, oci, oic">Cargar perfil Oracle Cloud y DevOps</button>
+        <p id="cfg-cloud-help" class="hint">Reemplaza solo las palabras clave del formulario. Revisa la lista y guarda para aplicarla en las próximas búsquedas.</p>
         <label for="cfg-exclude">Excluir si contiene</label>
         <input id="cfg-exclude" name="exclude_keywords">
         <label for="cfg-locations">Ubicaciones preferidas <span class="hint">(usa "Remoto" para trabajo remoto)</span></label>
@@ -146,5 +184,6 @@
   </section>
 </main>
 <script src="/static/js/admin.js" defer></script>
+<script src="/static/js/geography.js" defer></script>
 </body>
 </html>
