@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.agent.geography import LABELS, geography_snapshot
 from app.agent.report import XLSX_FILENAME, XLSX_TYPE, build_jobs_xlsx
 from app.agent.runner import get_config, is_due, last_finished_run, run_agent
 from app.agent.sources import REGISTRY
@@ -86,6 +87,21 @@ def dashboard(request: Request):
 
 
 # ---------------- API ----------------
+@api.get("/geography")
+def geography(
+    response: Response,
+    db: Session = Depends(get_db),
+    days: int = Query(30, ge=1, le=90),
+    remote: str = Query("", pattern="^(|0|1)$"),
+    place: str = Query("", max_length=32),
+    page: int = Query(1, ge=1),
+):
+    if place and place not in LABELS:
+        raise HTTPException(422, "Ubicación desconocida")
+    response.headers["Cache-Control"] = "private, no-store"
+    return geography_snapshot(db, days, remote, place, page)
+
+
 @api.get("/stats")
 def stats(db: Session = Depends(get_db)):
     now = utcnow()

@@ -88,3 +88,14 @@ guardados y la estructura del Excel no se modifican.
 Si la descripción explicita dónde pueden vivir los candidatos, esa condición prevalece
 sobre una etiqueta amplia del portal. Remote OK requiere ese respaldo para vacantes
 extranjeras; sin él, el aviso queda disponible en el panel, pero no se envía por correo.
+
+### Radar NodoSur: perfil Oracle Cloud y DevOps
+
+Radar NodoSur es el panel privado del agente, accesible en `/admin`. En **Agente**,
+**Cargar perfil Oracle Cloud y DevOps** prepara las palabras clave del formulario;
+**Guardar configuración** las aplica a las siguientes ejecuciones. Las primeras
+ocho se usan para consultar Get on Board; la lista completa se usa para puntuar
+las ofertas. Los roles de ingeniería, arquitectura y soporte Cloud y DevOps se
+buscan con variantes en español e inglés. La carga del perfil no inicia un
+barrido ni modifica las fuentes, ubicaciones, puntajes mínimos, frecuencia,
+historial ni estructura del Excel.
