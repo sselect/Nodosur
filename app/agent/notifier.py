@@ -1,4 +1,9 @@
-"""Notificaciones por correo (SMTP). Si no hay SMTP configurado, no envía y lo informa."""
+"""Notificaciones por correo.
+
+- Alertas de empleo: SMTP (si no hay SMTP configurado, no envía y lo informa).
+- Avisos de leads del formulario: API HTTPS de Resend cuando hay `RESEND_API_KEY`
+  (Render Free bloquea los puertos SMTP); si no hay clave, se intenta por SMTP.
+"""
 
 import asyncio
 import html
@@ -6,9 +11,15 @@ import logging
 import smtplib
 from email.message import EmailMessage
 
+import httpx
+
 from app.config import Settings, get_settings
 
 log = logging.getLogger("nodosur.notifier")
+RESEND_URL = "https://api.resend.com/emails"
+RESEND_TEST_FROM = "NodoSur <onboarding@resend.dev>"  # remitente de prueba de Resend (sin dominio propio)
+# Transporte HTTP inyectable en tests (httpx.MockTransport). En producción queda en None.
+_resend_transport: httpx.AsyncBaseTransport | None = None
 
 
 def _send(settings: Settings, to: str, subject: str, html_body: str, text_body: str) -> None:
@@ -34,6 +45,49 @@ async def send_email(to: str, subject: str, html_body: str, text_body: str) -> b
         return True
     except (smtplib.SMTPException, OSError) as exc:
         log.warning("Error enviando correo: %s", exc)
+        return False
+
+
+async def _send_resend(
+    settings: Settings, to: str, subject: str, html_body: str, text_body: str, reply_to: str
+) -> bool:
+    payload = {
+        "from": settings.contact_from.strip() or RESEND_TEST_FROM,
+        "to": [to],
+        "subject": subject,
+        "html": html_body,
+        "text": text_body,
+    }
+    if reply_to:
+        payload["reply_to"] = reply_to
+    try:
+        async with httpx.AsyncClient(timeout=15, transport=_resend_transport) as client:
+            response = await client.post(
+                RESEND_URL,
+                headers={"Authorization": f"Bearer {settings.resend_api_key.strip()}"},
+                json=payload,
+            )
+    except httpx.HTTPError as exc:
+        log.warning("No se pudo enviar el aviso de lead por Resend: %s", type(exc).__name__)
+        return False
+    if response.is_success:
+        return True
+    log.warning("Resend no aceptó el aviso de lead (HTTP %s).", response.status_code)
+    return False
+
+
+async def send_lead_email(to: str, subject: str, html_body: str, text_body: str, reply_to: str = "") -> bool:
+    """Avisa un lead nuevo. Nunca lanza excepciones: un fallo del correo no afecta al lead guardado."""
+    settings = get_settings()
+    if not to:
+        log.info("Sin destinatario para avisos de leads (CONTACT_TO): correo omitido (%s)", subject)
+        return False
+    try:
+        if settings.resend_api_key.strip():
+            return await _send_resend(settings, to, subject, html_body, text_body, reply_to)
+        return await send_email(to, subject, html_body, text_body)
+    except Exception:  # noqa: BLE001 - el aviso es secundario al guardado del lead
+        log.exception("Error inesperado enviando el aviso de lead")
         return False
 
 

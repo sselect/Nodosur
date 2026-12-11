@@ -1,11 +1,14 @@
 import asyncio
 import io
+import json
 
 import httpx
 from openpyxl import load_workbook
 from sqlalchemy import select
 
+from app.agent import notifier
 from app.ai import assistant
+from app.config import get_settings
 from app.content import all_services
 from app.models import Lead
 
@@ -51,6 +54,34 @@ def test_contacto_guarda_lead(client, db):
     assert r.status_code == 200 and r.json()["ok"]
     lead = db.scalars(select(Lead)).one()
     assert lead.email == "ana@pyme.cl" and lead.status == "new"
+
+
+def test_contacto_avisa_lead_por_resend(client, db, monkeypatch):
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"id": "email-1"})
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "resend_api_key", "re_test_key")
+    monkeypatch.setattr(settings, "contact_to", "owner@x.cl")
+    monkeypatch.setattr(notifier, "_resend_transport", httpx.MockTransport(handler))
+    r = client.post("/api/contact", json={"name": "Ana <b>", "email": "Ana@Pyme.cl", "message": "Hola"})
+    assert r.status_code == 200 and r.json()["ok"]
+    assert len(sent) == 1
+    assert sent[0]["to"] == ["owner@x.cl"] and sent[0]["reply_to"] == "ana@pyme.cl"
+    assert "Ana &lt;b&gt;" in sent[0]["html"] and "<b>Ana" not in sent[0]["html"]
+
+
+def test_contacto_guarda_lead_aunque_falle_el_correo(client, db, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "resend_api_key", "re_test_key")
+    monkeypatch.setattr(settings, "contact_to", "owner@x.cl")
+    monkeypatch.setattr(notifier, "_resend_transport", httpx.MockTransport(lambda req: httpx.Response(500)))
+    r = client.post("/api/contact", json={"name": "Ana", "email": "ana@pyme.cl"})
+    assert r.status_code == 200 and r.json()["ok"]
+    assert db.scalars(select(Lead)).one().email == "ana@pyme.cl"
 
 
 def test_contacto_valida_correo_y_honeypot(client, db):

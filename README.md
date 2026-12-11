@@ -17,7 +17,8 @@ GitHub Actions (cada 30 min) ──POST /api/agent/run──▶ ┌────�
                                                       │ FastAPI (web service)                  │
 Visitantes ──▶ Landing / chatbot / contacto ─────────▶│  ├─ agente: fuentes → puntaje → BD     │──▶ Postgres
 Ely ──▶ /admin (sesión) ◀── SSE en vivo ──────────────│  ├─ panel admin + API + SSE            │
-                                                      │  └─ correo SMTP (alertas y leads)      │──▶ Gmail
+                                                      │  ├─ correo SMTP (alertas de empleo)    │──▶ Gmail
+                                                      │  └─ API Resend (avisos de leads)       │──▶ Resend
                                                       └────────────────────────────────────────┘
 Fuentes (APIs públicas): Get on Board · Remotive · Remote OK · Arbeitnow · Himalayas · Jobicy
 ```
@@ -68,6 +69,23 @@ de idempotencia. Si cambian destinatario o remitente, los lotes pendientes se de
 redirigen automáticamente. La clave de idempotencia depende de la ventana del proveedor.
 Al activar el modo Excel por correo deja de enviarse el resumen de ofertas antiguo por SMTP,
 pero el correo del formulario de contacto no cambia.
+
+## Avisos de leads por Resend
+
+Render Free bloquea los puertos SMTP, así que los avisos del formulario de contacto salen por la API
+HTTPS de Resend cuando existe `RESEND_API_KEY` (si falta, se intenta por SMTP como antes).
+
+1. Crea una cuenta en Resend y una API key con permiso de envío.
+2. En **Render → nodosur → Environment**, configura `RESEND_API_KEY` con la clave y `CONTACT_TO` con
+   el correo dueño de la cuenta Resend. No pegues la clave en GitHub, el chat ni capturas.
+3. Sin dominio verificado, el remitente es el de prueba de Resend (`NodoSur <onboarding@resend.dev>`)
+   y Resend solo entrega al correo dueño de la cuenta. Con un dominio verificado, define `CONTACT_FROM`
+   (por ejemplo `NodoSur <avisos@tudominio.cl>`) y entonces `CONTACT_TO` puede ser cualquier casilla.
+4. Guarda, despliega y envía un contacto de prueba desde la landing. El aviso llega con `Reply-To`
+   del visitante, así que puedes responderle directo.
+
+El aviso se envía después de responder al visitante: si Resend falla, el lead queda guardado igual,
+el formulario responde OK y el error queda en los logs de Render (`Resend no aceptó el aviso de lead`).
 
 ### Fuentes adicionales de trabajo remoto
 

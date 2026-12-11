@@ -30,8 +30,12 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     notify_to: str = ""  # destino por defecto de alertas de empleo
     contact_to: str = ""  # destino de leads de la landing
+    # Remitente de los avisos de leads por Resend. Sin dominio verificado, Resend solo acepta su
+    # remitente de prueba y solo entrega al correo dueño de la cuenta (CONTACT_TO debe ser ese correo).
+    contact_from: str = ""  # vacío = NodoSur <onboarding@resend.dev>
 
-    # Informe Excel por HTTPS, independiente del correo SMTP.
+    # Informe Excel por HTTPS, independiente del correo SMTP. RESEND_API_KEY también activa
+    # el envío de avisos de leads por Resend.
     jobs_report_to: str = ""
     resend_from: str = ""
     resend_api_key: str = ""

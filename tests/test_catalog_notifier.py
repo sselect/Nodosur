@@ -1,5 +1,7 @@
 import asyncio
+import json
 
+import httpx
 from openpyxl import load_workbook
 
 from app.agent import notifier
@@ -77,3 +79,54 @@ def test_envio_smtp(monkeypatch):
 
 def test_sin_smtp_no_envia():
     assert asyncio.run(notifier.send_email("a@b.cl", "s", "h", "t")) is False
+
+
+def _resend(monkeypatch, handler, key="re_test_key"):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "resend_api_key", key)
+    monkeypatch.setattr(notifier, "_resend_transport", httpx.MockTransport(handler))
+
+
+def test_aviso_lead_por_resend(monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers["Authorization"]
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"id": "email-1"})
+
+    _resend(monkeypatch, handler)
+    ok = asyncio.run(notifier.send_lead_email("owner@x.cl", "Lead", "<p>h</p>", "t", reply_to="ana@pyme.cl"))
+    assert ok
+    assert seen["url"] == notifier.RESEND_URL and seen["auth"] == "Bearer re_test_key"
+    assert seen["body"] == {
+        "from": "NodoSur <onboarding@resend.dev>",
+        "to": ["owner@x.cl"],
+        "subject": "Lead",
+        "html": "<p>h</p>",
+        "text": "t",
+        "reply_to": "ana@pyme.cl",
+    }
+
+
+def test_aviso_lead_resend_rechaza_o_falla_sin_excepcion(monkeypatch):
+    monkeypatch.setattr(get_settings(), "contact_from", "NodoSur <avisos@nodosur.cl>")
+    _resend(monkeypatch, lambda request: httpx.Response(403, json={"message": "testing domain"}))
+    assert asyncio.run(notifier.send_lead_email("owner@x.cl", "Lead", "h", "t")) is False
+
+    def down(request):
+        raise httpx.ConnectError("sin red", request=request)
+
+    _resend(monkeypatch, down)
+    assert asyncio.run(notifier.send_lead_email("owner@x.cl", "Lead", "h", "t")) is False
+
+
+def test_aviso_lead_sin_destinatario_o_sin_clave_no_envia(monkeypatch):
+    calls = []
+    _resend(monkeypatch, lambda request: calls.append(request) or httpx.Response(200, json={"id": "x"}))
+    assert asyncio.run(notifier.send_lead_email("", "Lead", "h", "t")) is False
+    monkeypatch.setattr(get_settings(), "resend_api_key", "")
+    # Sin clave de Resend intenta SMTP, que en tests no está configurado.
+    assert asyncio.run(notifier.send_lead_email("owner@x.cl", "Lead", "h", "t")) is False
+    assert calls == []

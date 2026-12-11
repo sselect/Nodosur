@@ -4,14 +4,14 @@ import html
 import logging
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.agent.notifier import send_email
+from app.agent.notifier import send_lead_email
 from app.ai.assistant import answer
 from app.catalog import CATALOG_PATH, build_catalog
 from app.config import get_settings
@@ -69,8 +69,22 @@ class ContactIn(BaseModel):
     website: str = Field(default="", max_length=200)  # honeypot anti-spam
 
 
+async def notify_lead(data: dict) -> None:
+    """Avisa el lead por correo después de responder al visitante (no bloquea ni rompe el formulario)."""
+    settings = get_settings()
+    to = (settings.contact_to or settings.notify_to).strip()
+    safe = {k: html.escape(str(v)) for k, v in data.items()}
+    await send_lead_email(
+        to,
+        f"NodoSur · Nuevo contacto: {data['name']} ({data.get('service') or data['kind']})",
+        "<h3>Nuevo contacto desde la web</h3>" + "".join(f"<p><b>{k}</b>: {v}</p>" for k, v in safe.items() if v),
+        "\n".join(f"{k}: {v}" for k, v in data.items() if v),
+        reply_to=data["email"],
+    )
+
+
 @router.post("/api/contact")
-async def contact(payload: ContactIn, request: Request, db: Session = Depends(get_db)):
+async def contact(payload: ContactIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     if payload.website:  # bots llenan el campo oculto: respondemos OK sin guardar
         return {"ok": True}
     if not EMAIL_RE.match(payload.email.strip()):
@@ -88,16 +102,9 @@ async def contact(payload: ContactIn, request: Request, db: Session = Depends(ge
     )
     db.add(lead)
     db.commit()
-    bus.publish("lead_new", lead.to_dict())
-    settings = get_settings()
-    to = settings.contact_to or settings.notify_to
-    safe = {k: html.escape(str(v)) for k, v in lead.to_dict().items()}
-    await send_email(
-        to,
-        f"NodoSur · Nuevo contacto: {lead.name} ({lead.service or lead.kind})",
-        "<h3>Nuevo contacto desde la web</h3>" + "".join(f"<p><b>{k}</b>: {v}</p>" for k, v in safe.items() if v),
-        "\n".join(f"{k}: {v}" for k, v in lead.to_dict().items() if v),
-    )
+    data = lead.to_dict()
+    bus.publish("lead_new", data)
+    background.add_task(notify_lead, data)
     return {"ok": True, "id": lead.id}
 
 
