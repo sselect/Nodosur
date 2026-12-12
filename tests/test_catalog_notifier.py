@@ -110,6 +110,22 @@ def test_aviso_lead_por_resend(monkeypatch):
     }
 
 
+def test_aviso_lead_usa_resend_from_si_falta_contact_from(monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["from"] = json.loads(request.content)["from"]
+        return httpx.Response(200, json={"id": "email-2"})
+
+    _resend(monkeypatch, handler)
+    monkeypatch.setattr(get_settings(), "resend_from", "reportes@nodosur.cl")
+    assert asyncio.run(notifier.send_lead_email("owner@x.cl", "Lead", "h", "t"))
+    assert seen["from"] == "reportes@nodosur.cl"
+    monkeypatch.setattr(get_settings(), "contact_from", "NodoSur <avisos@nodosur.cl>")
+    assert asyncio.run(notifier.send_lead_email("owner@x.cl", "Lead", "h", "t"))
+    assert seen["from"] == "NodoSur <avisos@nodosur.cl>"
+
+
 def test_aviso_lead_resend_rechaza_o_falla_sin_excepcion(monkeypatch):
     monkeypatch.setattr(get_settings(), "contact_from", "NodoSur <avisos@nodosur.cl>")
     _resend(monkeypatch, lambda request: httpx.Response(403, json={"message": "testing domain"}))

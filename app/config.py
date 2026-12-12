@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     contact_to: str = ""  # destino de leads de la landing
     # Remitente de los avisos de leads por Resend. Sin dominio verificado, Resend solo acepta su
     # remitente de prueba y solo entrega al correo dueño de la cuenta (CONTACT_TO debe ser ese correo).
-    contact_from: str = ""  # vacío = NodoSur <onboarding@resend.dev>
+    contact_from: str = ""  # vacío = RESEND_FROM; si también falta, NodoSur <onboarding@resend.dev>
 
     # Informe Excel por HTTPS, independiente del correo SMTP. RESEND_API_KEY también activa
     # el envío de avisos de leads por Resend.

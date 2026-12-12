@@ -78,8 +78,9 @@ HTTPS de Resend cuando existe `RESEND_API_KEY` (si falta, se intenta por SMTP co
 1. Crea una cuenta en Resend y una API key con permiso de envío.
 2. En **Render → nodosur → Environment**, configura `RESEND_API_KEY` con la clave y `CONTACT_TO` con
    el correo dueño de la cuenta Resend. No pegues la clave en GitHub, el chat ni capturas.
-3. Sin dominio verificado, el remitente es el de prueba de Resend (`NodoSur <onboarding@resend.dev>`)
-   y Resend solo entrega al correo dueño de la cuenta. Con un dominio verificado, define `CONTACT_FROM`
+3. El remitente es `CONTACT_FROM`; si falta, el mismo `RESEND_FROM` del informe Excel, y si también
+   falta, el de prueba de Resend (`NodoSur <onboarding@resend.dev>`). Sin dominio verificado, Resend
+   solo entrega al correo dueño de la cuenta. Con un dominio verificado, define `CONTACT_FROM`
    (por ejemplo `NodoSur <avisos@tudominio.cl>`) y entonces `CONTACT_TO` puede ser cualquier casilla.
 4. Guarda, despliega y envía un contacto de prueba desde la landing. El aviso llega con `Reply-To`
    del visitante, así que puedes responderle directo.

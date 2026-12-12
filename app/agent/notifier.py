@@ -52,7 +52,8 @@ async def _send_resend(
     settings: Settings, to: str, subject: str, html_body: str, text_body: str, reply_to: str
 ) -> bool:
     payload = {
-        "from": settings.contact_from.strip() or RESEND_TEST_FROM,
+        # CONTACT_FROM propio; si falta, el mismo remitente del informe Excel; si no, el de prueba.
+        "from": settings.contact_from.strip() or settings.resend_from.strip() or RESEND_TEST_FROM,
         "to": [to],
         "subject": subject,
         "html": html_body,

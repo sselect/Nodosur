@@ -13,7 +13,7 @@
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASSWORD` | para correos | Gmail: `smtp.gmail.com`, `587`, tu Gmail y una **contraseña de aplicación** |
 | `NOTIFY_TO` / `CONTACT_TO` | para correos | Destino de alertas de empleo y de leads |
 | `RESEND_API_KEY` | para avisos de leads | Activa los avisos de leads por la API HTTPS de Resend (Render Free bloquea SMTP). También la usa el informe Excel |
-| `CONTACT_FROM` | no | Remitente de los avisos de leads. Por defecto `NodoSur <onboarding@resend.dev>`, que solo entrega al dueño de la cuenta Resend |
+| `CONTACT_FROM` | no | Remitente de los avisos de leads. Si falta se usa `RESEND_FROM`, y si también falta `NodoSur <onboarding@resend.dev>`, que solo entrega al dueño de la cuenta Resend |
 | `ANTHROPIC_API_KEY` | opcional | Activa el chatbot Nodo con IA (sin clave usa el modo básico) |
 | `ENABLE_SCHEDULER` | no | `true` solo en un plan siempre encendido |
 
