@@ -41,6 +41,8 @@ python scripts/build_catalog.py          # regenerar el Excel si cambias app/con
 - `app/agent/runner.py`: orquestación (buscar → filtrar → puntuar → deduplicar → guardar → notificar → eventos).
 - `app/agent/scoring.py`: puntaje 0-100 explicable.
 - `app/routers/`: `public.py` (landing, contacto, asistente), `admin.py` (panel + API + SSE), `agent_api.py`.
+- `app/queries.py`: consultas de lectura que comparten el panel y el MCP.
+- `app/mcp/`: MCP interno (`/mcp`, spec en `docs/mcp.md`); sus escrituras pasan por `app/change_requests.py` y se aprueban en el panel.
 - `app/ai/assistant.py`: chatbot Nodo (Claude Haiku 5.5 con modo básico de respaldo).
 - `tests/`: pytest; `tests/payloads.py` simula las APIs con su formato real.
 - `docs/agentes/`: specs de los agentes IA que vendemos (IA-01 a IA-04).

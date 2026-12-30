@@ -14,6 +14,7 @@ os.environ.update(
         "ADMIN_EMAIL": "admin@nodosur.cl",
         "ADMIN_PASSWORD": "clave-de-prueba-123",
         "AGENT_TOKEN": "token-de-prueba-123",
+        "MCP_TOKEN": "",
         "ANTHROPIC_API_KEY": "",
         "SMTP_HOST": "",
         "SMTP_USER": "",

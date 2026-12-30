@@ -10,17 +10,18 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Qu
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import change_requests, queries
 from app.agent.geography import LABELS, geography_snapshot
 from app.agent.report import XLSX_FILENAME, XLSX_TYPE, build_jobs_xlsx
-from app.agent.runner import get_config, is_due, last_finished_run, run_agent
+from app.agent.runner import get_config, run_agent
 from app.agent.sources import REGISTRY
 from app.config import get_settings
 from app.db import SessionLocal, get_db
 from app.events import bus, format_sse
-from app.models import JOB_STATUSES, AgentRun, Job, Lead, SourceState, utcnow
+from app.models import JOB_STATUSES, ChangeRequest, Job, Lead, utcnow
 from app.security import (
     SESSION_KEY,
     check_credentials,
@@ -34,19 +35,6 @@ from app.security import (
 router = APIRouter(prefix="/admin")
 api = APIRouter(prefix="/admin/api", dependencies=[Depends(require_admin)])
 templates = Jinja2Templates(directory="app/templates")
-
-# Palabras que indican que la empresa busca cubrir soporte/infra: prospectos para outsourcing
-PROSPECT_WORDS = [
-    "soporte",
-    "support",
-    "helpdesk",
-    "mesa de ayuda",
-    "infraestructura",
-    "sysadmin",
-    "devops",
-    "sre",
-    "erp",
-]
 
 
 # ---------------- Páginas ----------------
@@ -138,10 +126,6 @@ def stats(db: Session = Depends(get_db)):
     for (kws,) in db.execute(select(Job.matched_keywords).order_by(Job.collected_at.desc()).limit(1000)).all():
         kw_counter.update(k.lower() for k in (kws or []))
 
-    cfg = get_config(db)
-    last = last_finished_run(db)
-    next_run = (last.started_at + timedelta(minutes=cfg.interval_minutes)).isoformat() if last else None
-    states = {s.source: s for s in db.scalars(select(SourceState)).all()}
     new_leads = db.scalar(select(func.count(Lead.id)).where(Lead.status == "new")) or 0
 
     return {
@@ -155,28 +139,10 @@ def stats(db: Session = Depends(get_db)):
         "by_day": by_day,
         "score_buckets": buckets,
         "top_keywords": kw_counter.most_common(10),
-        "agent": {
-            "active": cfg.active,
-            "interval_minutes": cfg.interval_minutes,
-            "due": is_due(db, cfg),
-            "last_run": last.to_dict() if last else None,
-            "next_run": next_run,
-        },
-        "sources": [
-            {
-                "name": s.name,
-                "label": s.label,
-                "enabled": s.name in cfg.sources,
-                "last_fetch_at": states[s.name].last_fetch_at.isoformat()
-                if s.name in states and states[s.name].last_fetch_at
-                else None,
-                "last_status": states[s.name].last_status if s.name in states else "",
-                "last_count": states[s.name].last_count if s.name in states else 0,
-                "last_error": states[s.name].last_error if s.name in states else "",
-            }
-            for s in REGISTRY.values()
-        ],
+        "agent": queries.agent_status(db),
+        "sources": queries.source_status(db),
         "new_leads": new_leads,
+        "pending_requests": change_requests.count_pending(db),
         "live_clients": bus.subscriber_count,
     }
 
@@ -193,22 +159,17 @@ def list_jobs(
     per_page: int = Query(25, ge=1, le=100),
     sort: str = Query("recent", pattern="^(recent|score)$"),
 ):
-    stmt = select(Job)
-    if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Job.title.ilike(like), Job.company.ilike(like), Job.location.ilike(like)))
-    if source:
-        stmt = stmt.where(Job.source == source)
-    if status in JOB_STATUSES:
-        stmt = stmt.where(Job.status == status)
-    if min_score:
-        stmt = stmt.where(Job.score >= min_score)
-    if remote in ("1", "0"):
-        stmt = stmt.where(Job.remote.is_(remote == "1"))
-    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    order = (Job.score.desc(), Job.collected_at.desc()) if sort == "score" else (Job.collected_at.desc(),)
-    rows = db.scalars(stmt.order_by(*order).offset((page - 1) * per_page).limit(per_page)).all()
-    return {"total": total, "page": page, "per_page": per_page, "items": [j.to_dict() for j in rows]}
+    return queries.search_jobs(
+        db,
+        q=q,
+        source=source,
+        status=status,
+        min_score=min_score,
+        remote={"1": True, "0": False}.get(remote),
+        page=page,
+        per_page=per_page,
+        sort=sort,
+    )
 
 
 class JobPatch(BaseModel):
@@ -259,16 +220,7 @@ def export_jobs(db: Session = Depends(get_db)):
 
 @api.get("/companies")
 def prospects(db: Session = Depends(get_db), limit: int = Query(15, ge=1, le=50)):
-    """Empresas que publican avisos de soporte/infra: candidatas a externalizar con NodoSur."""
-    conditions = [Job.title.ilike(f"%{w}%") for w in PROSPECT_WORDS]
-    rows = db.execute(
-        select(Job.company, func.count(Job.id), func.max(Job.collected_at))
-        .where(Job.company != "", or_(*conditions))
-        .group_by(Job.company)
-        .order_by(func.count(Job.id).desc())
-        .limit(limit)
-    ).all()
-    return [{"company": c, "openings": n, "last_seen": d.isoformat() if d else None} for c, n, d in rows]
+    return queries.find_prospects(db, limit)
 
 
 class ConfigIn(BaseModel):
@@ -336,14 +288,12 @@ async def run_now(background: BackgroundTasks):
 
 @api.get("/runs")
 def runs(db: Session = Depends(get_db), limit: int = Query(20, ge=1, le=100)):
-    rows = db.scalars(select(AgentRun).order_by(AgentRun.started_at.desc()).limit(limit)).all()
-    return [r.to_dict() for r in rows]
+    return queries.list_runs(db, limit)
 
 
 @api.get("/leads")
 def leads(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=200)):
-    rows = db.scalars(select(Lead).order_by(Lead.created_at.desc()).limit(limit)).all()
-    return [lead.to_dict() for lead in rows]
+    return queries.list_leads(db, limit)
 
 
 class LeadPatch(BaseModel):
@@ -358,6 +308,34 @@ def update_lead(lead_id: int, payload: LeadPatch, db: Session = Depends(get_db))
     lead.status = payload.status
     db.commit()
     return lead.to_dict()
+
+
+# ---------------- Aprobaciones (cambios propuestos por el MCP) ----------------
+@api.get("/change-requests")
+def list_change_requests(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=200)):
+    return change_requests.list_requests(db, limit=limit)
+
+
+def _decide(db: Session, request_id: int, approve: bool) -> ChangeRequest:
+    try:
+        return change_requests.decide(db, request_id, approve)
+    except change_requests.NotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except change_requests.AlreadyDecided as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@api.post("/change-requests/{request_id}/approve", dependencies=[Depends(require_admin_write)])
+def approve_change_request(request_id: int, background: BackgroundTasks, db: Session = Depends(get_db)):
+    request = _decide(db, request_id, approve=True)
+    if request.kind == "agent_run":
+        background.add_task(_background_run)
+    return request.to_dict()
+
+
+@api.post("/change-requests/{request_id}/reject", dependencies=[Depends(require_admin_write)])
+def reject_change_request(request_id: int, db: Session = Depends(get_db)):
+    return _decide(db, request_id, approve=False).to_dict()
 
 
 @api.get("/stream")

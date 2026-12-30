@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     admin_email: str = "admin@nodosur.cl"
     admin_password: str = "admin"
     agent_token: str = "dev-agent-token"
+    mcp_token: str = ""  # clave del MCP interno; vacía = /mcp apagado
 
     # Correo saliente (Gmail: smtp.gmail.com + contraseña de aplicación)
     smtp_host: str = ""
@@ -77,6 +78,8 @@ class Settings(BaseSettings):
         ]
         if weak:
             raise RuntimeError(f"Configuración insegura en prod: define {', '.join(weak).upper()} (mín. 12 caracteres)")
+        if self.mcp_token and (len(self.mcp_token) < 32 or self.mcp_token == self.agent_token):
+            raise RuntimeError("MCP_TOKEN debe tener al menos 32 caracteres y ser distinto de AGENT_TOKEN")
 
 
 @lru_cache

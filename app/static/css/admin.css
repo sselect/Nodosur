@@ -90,6 +90,9 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--signal); }
 .st.error { color: var(--error); }
 .st.partial { color: var(--warn); }
 .st.running { color: var(--signal); }
+.st.approved { color: var(--ok); }
+.st.stale { color: var(--warn); }
+.actions { display: flex; gap: 8px; }
 .table select { min-width: 130px; padding: 6px 8px; }
 .pager { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: var(--fs-xs); }
 .filters { display: grid; grid-template-columns: 2fr repeat(5, 1fr) auto; gap: 8px; margin-bottom: 12px; align-items: center; }

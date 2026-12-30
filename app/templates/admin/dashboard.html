@@ -22,6 +22,7 @@
     <button role="tab" aria-selected="false" aria-controls="tab-jobs" id="t-jobs" data-tab="jobs" tabindex="-1">Ofertas</button>
     <button role="tab" aria-selected="false" aria-controls="tab-agent" id="t-agent" data-tab="agent" tabindex="-1">Agente</button>
     <button role="tab" aria-selected="false" aria-controls="tab-leads" id="t-leads" data-tab="leads" tabindex="-1">Leads <span class="badge" id="lead-badge" hidden>0</span></button>
+    <button role="tab" aria-selected="false" aria-controls="tab-approvals" id="t-approvals" data-tab="approvals" tabindex="-1">Aprobaciones <span class="badge" id="approval-badge" hidden>0</span></button>
   </nav>
   <div class="topbar-right">
     <span class="live mono" id="live-state"><span class="live-dot"></span>conectando…</span>
@@ -178,6 +179,18 @@
     <div class="panel flush">
       <table class="table" id="leads-table">
         <thead><tr><th scope="col">Fecha</th><th scope="col">Contacto</th><th scope="col">Servicio</th><th scope="col">Mensaje</th><th scope="col">Estado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- APROBACIONES -->
+  <section id="tab-approvals" role="tabpanel" aria-labelledby="t-approvals" hidden>
+    <p class="hint">Cambios que Claude propone por MCP. Nada se aplica hasta que lo apruebes.</p>
+    <p class="form-status" id="approval-status" role="status" aria-live="polite"></p>
+    <div class="panel flush">
+      <table class="table" id="approvals-table">
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Cambio</th><th scope="col">Motivo que dio Claude</th><th scope="col">Estado</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>

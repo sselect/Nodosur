@@ -21,6 +21,8 @@ services:
         generateValue: true
       - key: AGENT_TOKEN
         generateValue: true  # el mismo valor va al secret AGENT_TOKEN de GitHub
+      - key: MCP_TOKEN
+        sync: false  # opcional: activa el MCP interno (docs/mcp.md)
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD

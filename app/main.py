@@ -11,6 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.db import init_db
+from app.mcp.server import endpoint as mcp_endpoint
 from app.routers import admin, agent_api, public
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -29,7 +30,8 @@ async def lifespan(app: FastAPI):
 
         task = asyncio.create_task(scheduler_loop(stop))
         log.info("Planificador interno del agente activo")
-    yield
+    async with mcp_endpoint.run():
+        yield
     stop.set()
     if task:
         await task
@@ -77,6 +79,7 @@ def create_app() -> FastAPI:
     app.include_router(agent_api.router)
     app.include_router(admin.router)
     app.include_router(admin.api)
+    app.add_route("/mcp", mcp_endpoint, include_in_schema=False)
     return app
 
 
