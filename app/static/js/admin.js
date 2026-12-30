@@ -7,6 +7,7 @@
   const fmtDate = (iso) => (iso ? new Date(iso + (iso.endsWith("Z") || iso.includes("+") ? "" : "Z")).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : "—");
   const STATUS = { new: "Nueva", saved: "Guardada", applied: "Postulada", discarded: "Descartada" };
   const LEAD_STATUS = { new: "Nuevo", contacted: "Contactado", proposal: "Propuesta", won: "Ganado", lost: "Perdido" };
+  const REQUEST_STATUS = { pending: "Pendiente", approved: "Aprobada", rejected: "Rechazada", stale: "Desactualizada" };
   const css = getComputedStyle(document.documentElement);
   const C = { signal: css.getPropertyValue("--signal").trim(), teal: css.getPropertyValue("--teal").trim(), muted: css.getPropertyValue("--text-muted").trim(), line: css.getPropertyValue("--line").trim() };
 
@@ -36,6 +37,7 @@
     if (name === "jobs") loadJobs();
     if (name === "agent") { loadConfig(); loadRuns(); }
     if (name === "leads") loadLeads();
+    if (name === "approvals") loadApprovals();
   }
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => selectTab(t));
@@ -93,6 +95,9 @@
     const badge = $("#lead-badge");
     badge.hidden = !s.new_leads;
     badge.textContent = s.new_leads;
+    const approvals = $("#approval-badge");
+    approvals.hidden = !s.pending_requests;
+    approvals.textContent = s.pending_requests;
   }
 
   async function loadProspects() {
@@ -140,6 +145,11 @@
       const l = JSON.parse(e.data).data;
       feedItem(`✉ Nuevo lead: ${esc(l.name)} · ${esc(l.service || l.kind)}`, "new");
       refreshSoon();
+    });
+    es.addEventListener("change_request", (e) => {
+      feedItem(`? Por aprobar: ${esc(JSON.parse(e.data).data.summary)}`, "new");
+      refreshSoon();
+      if (!$("#tab-approvals").hidden) loadApprovals();
     });
   }
 
@@ -251,6 +261,34 @@
     const sel = e.target.closest("select[data-lead]");
     if (!sel) return;
     await api(`/admin/api/leads/${sel.dataset.lead}`, { method: "PATCH", body: JSON.stringify({ status: sel.value }) });
+    loadStats();
+  });
+
+  /* ---------- Aprobaciones (cambios propuestos por MCP) ---------- */
+  async function loadApprovals() {
+    const rows = await api("/admin/api/change-requests");
+    $("#approvals-table tbody").innerHTML = rows.length ? rows.map((r) => {
+      const state = r.status === "pending"
+        ? `<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-request="${r.id}" data-decision="approve" aria-label="Aprobar solicitud ${r.id}">Aprobar</button><button class="btn btn-ghost btn-sm" type="button" data-request="${r.id}" data-decision="reject" aria-label="Rechazar solicitud ${r.id}">Rechazar</button></div>`
+        : `<span class="st ${esc(r.status)}">${esc(REQUEST_STATUS[r.status] || r.status)}</span><br><span class="hint">${fmtDate(r.decided_at)}</span>`;
+      return `<tr><td>${fmtDate(r.created_at)}</td><td><b>${esc(r.summary)}</b></td><td>${esc(r.reason || "—")}</td><td>${state}</td></tr>`;
+    }).join("") : '<tr><td colspan="4" class="muted">No hay cambios por aprobar.</td></tr>';
+  }
+  $("#approvals-table").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-request]");
+    if (!btn) return;
+    const status = $("#approval-status");
+    $$("button", btn.parentElement).forEach((b) => { b.disabled = true; });
+    status.className = "form-status";
+    try {
+      const r = await api(`/admin/api/change-requests/${btn.dataset.request}/${btn.dataset.decision}`, { method: "POST" });
+      status.textContent = r.status === "stale" ? "No se aplicó: el dato cambió después de la propuesta." : `Solicitud ${REQUEST_STATUS[r.status].toLowerCase()}.`;
+      status.classList.add(r.status === "stale" ? "err" : "ok");
+    } catch (err) {
+      status.textContent = "No se pudo resolver: " + err.message;
+      status.classList.add("err");
+    }
+    loadApprovals();
     loadStats();
   });
 

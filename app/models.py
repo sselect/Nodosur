@@ -41,6 +41,7 @@ DEFAULT_LOCATIONS = ["Chile", "Remoto", "LatAm", "España"]
 DEFAULT_SOURCES = ["getonboard", "remotive", "remoteok", "arbeitnow", "himalayas", "jobicy"]
 
 JOB_STATUSES = ("new", "saved", "applied", "discarded")
+LEAD_STATUSES = ("new", "contacted", "proposal", "won", "lost")
 
 
 class Job(Base):
@@ -222,3 +223,31 @@ class JobReportItem(Base):
 
     job_id: Mapped[int] = mapped_column(Integer, ForeignKey("jobs.id"), primary_key=True)
     batch_id: Mapped[str] = mapped_column(String(32), ForeignKey("job_report_batches.id"), index=True)
+
+
+class ChangeRequest(Base):
+    """Cambio propuesto por un agente IA; se aplica solo si una persona lo aprueba en el panel."""
+
+    __tablename__ = "change_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))  # lead_status | job_status | agent_run
+    target_id: Mapped[int] = mapped_column(Integer, default=0)
+    from_value: Mapped[str] = mapped_column(String(20), default="")
+    to_value: Mapped[str] = mapped_column(String(20), default="")
+    summary: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(String(500), default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "kind": self.kind,
+            "summary": self.summary,
+            "reason": self.reason,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "decided_at": self.decided_at.isoformat() if self.decided_at else None,
+        }

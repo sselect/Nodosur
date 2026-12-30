@@ -9,6 +9,7 @@ soporte TI N2/N3, infraestructura cloud, web, ERP para pymes e IA aplicada.
 | Catálogo | `/descargas/catalogo-servicios-nodosur.xlsx` | 25 servicios en 6 áreas, IVA calculado y cotizador |
 | Panel admin | `/admin` | Motor de búsqueda de empleo TI: dashboard en vivo, ofertas, configuración del agente y leads |
 | Agente 24/7 | `POST /api/agent/run` | Busca en 6 portales con API pública, puntúa, deduplica, guarda y avisa por correo |
+| MCP interno | `/mcp` | Leads, ofertas y catálogo desde Claude; los cambios se aprueban en el panel ([guía](docs/mcp.md)) |
 
 ## Arquitectura
 
